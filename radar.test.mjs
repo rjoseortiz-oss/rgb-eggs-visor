@@ -33,7 +33,7 @@ test('resolves only the configured emitter, recovers from GitHub API limits, and
     } });
     assert.equal(url.href, 'https://own.trycloudflare.com/resultados');
     assert.equal(init.headers.Authorization, `Bearer ${activeToken}`);
-    assert.equal(init.redirect, 'error');
+    assert.equal(init.redirect, 'manual');
     queried++;
     return Response.json(feed([row]));
   };
@@ -55,6 +55,26 @@ test('the demo does not connect to any upstream or create live JOIN buttons', as
   const body = await response.json();
   assert.equal(body.mode, 'demo');
   assert.ok(body.rows.every(result => result.join === null));
+});
+
+test('rejects a redirected emitter response without forwarding its authorization', async () => {
+  let emitterRequests = 0;
+  const handle = createRadar(async (request, options) => {
+    const url = new URL(request);
+    if (url.hostname === 'api.github.com') return new Response(null, { status: 403 });
+    if (url.hostname === 'raw.githubusercontent.com') return Response.json({ channels: {
+      [ACTIVE_ID]: { updated: now, channel: `https://own.trycloudflare.com/#${activeToken}` },
+    } });
+    assert.equal(url.hostname, 'own.trycloudflare.com');
+    assert.equal(options.redirect, 'manual');
+    emitterRequests++;
+    return Response.redirect('https://example.com/');
+  }, () => now * 1000);
+  const response = await handle(new Request('http://localhost/api/radar'), { EMITTER_IDS: ACTIVE_ID });
+  assert.equal(response.status, 503);
+  const body = await response.json();
+  assert.equal(body.detail, 'emitter:http-302');
+  assert.equal(emitterRequests, 1);
 });
 
 test('the production fetch adapter supplies the Worker global as the receiver', async t => {

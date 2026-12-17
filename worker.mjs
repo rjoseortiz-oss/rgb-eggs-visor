@@ -17,7 +17,7 @@ async function readJSON(fetcher, url, limit, headers = {}) {
   let response;
   try {
     response = await fetcher(url, {
-      redirect: 'error',
+      redirect: 'manual',
       headers: { Accept: 'application/json', 'Cache-Control': 'no-cache', ...headers },
       signal: AbortSignal.timeout(7000),
     });
