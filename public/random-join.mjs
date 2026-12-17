@@ -61,7 +61,7 @@ export function setupRandomJoin(panel, button, status) {
     try { localStorage.setItem(historyKey, JSON.stringify(recent)); } catch { /* Keep the history in memory. */ }
     status.textContent = `1 jugador · ${server.ping} ms según Roblox`;
     // Launch synchronously from the tap so Safari retains the user gesture.
-    location.href = `roblox://experiences/start?placeId=${placeId}&gameInstanceId=${server.id}`;
+    location.href = `roblox://placeId=${placeId}&gameInstanceId=${server.id}`;
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) clearTimeout(timer);

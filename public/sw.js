@@ -1,4 +1,4 @@
-const shellCache = 'rgb-eggs-shell-v4';
+const shellCache = 'rgb-eggs-shell-v5';
 const shell = ['/', '/styles.css', '/app.mjs', '/card-effects.mjs', '/random-join.mjs', '/app.webmanifest', '/assets/icon-180.png', '/assets/icon-192.png', '/assets/icon-512.png'];
 
 self.addEventListener('install', event => {
