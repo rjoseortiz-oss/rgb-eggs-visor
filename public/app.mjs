@@ -1,4 +1,5 @@
 import { animalTheme, effectsFor, isDivine, mutationStyle, rarityRank } from './card-effects.mjs';
+import { setupRandomJoin } from './random-join.mjs';
 
 const $ = id => document.getElementById(id);
 const resultRoot = $('results');
@@ -272,7 +273,10 @@ document.querySelector('.filters').addEventListener('click', event => {
 });
 refreshButton.addEventListener('click', refresh);
 document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(poll); else refresh(); });
-if ('serviceWorker' in navigator && !demo) navigator.serviceWorker.register('/sw.js').catch(() => {});
+if (!demo) {
+  setupRandomJoin($('random-join'), $('random-join-button'), $('random-join-status'));
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+}
 setInterval(updateClock, 1000);
 render();
 refresh();

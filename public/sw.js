@@ -1,5 +1,5 @@
-const shellCache = 'rgb-eggs-shell-v3';
-const shell = ['/', '/styles.css', '/app.mjs', '/card-effects.mjs', '/app.webmanifest', '/assets/icon-180.png', '/assets/icon-192.png', '/assets/icon-512.png'];
+const shellCache = 'rgb-eggs-shell-v4';
+const shell = ['/', '/styles.css', '/app.mjs', '/card-effects.mjs', '/random-join.mjs', '/app.webmanifest', '/assets/icon-180.png', '/assets/icon-192.png', '/assets/icon-512.png'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(shellCache).then(cache => cache.addAll(shell)).then(() => self.skipWaiting()));

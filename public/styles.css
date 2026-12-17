@@ -39,6 +39,11 @@ h1 span { color: var(--lime); }
 .dot { background: #b1a78c; border-radius: 50%; width: 7px; height: 7px; flex: 0 0 7px; }
 .dot[data-state="live"] { background: var(--sage); box-shadow: 0 0 9px #76d69e66; }
 .dot[data-state="offline"], .dot[data-state="demo"] { background: var(--gold); }
+.random-join { display: flex; align-items: center; gap: 12px; padding: 9px; margin: 12px 0 0; border: 1px solid var(--border); border-radius: 14px; background: #13271d; }
+.random-join[hidden] { display: none; }
+.random-join .join { margin: 0; flex: 0 0 auto; }
+.random-join .join[aria-busy="true"] { opacity: .7; }
+.random-join span { min-width: 0; color: var(--muted); font-size: .77rem; }
 .filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; padding: 4px; background: #111e17; border: 1px solid #243b2d; border-radius: 14px; margin: 15px 0 12px; }
 .filters button { min-height: 44px; padding: 4px 2px; background: none; color: var(--muted); border: 1px solid transparent; border-radius: 10px; font-size: .84rem; font-weight: 650; }
 .filters button[aria-pressed="true"] { background: #283f2e; color: #e5ffdb; border-color: #527652; }

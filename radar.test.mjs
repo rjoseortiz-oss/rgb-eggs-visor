@@ -93,6 +93,29 @@ test('the production fetch adapter supplies the Worker global as the receiver', 
   assert.equal(fetchMock.mock.callCount(), 4);
 });
 
+test('random JOIN keeps only public servers with one player and a Roblox ping from 1 to 100 ms', async () => {
+  const id = index => `10000000-0000-4000-8000-${String(index).padStart(12, '0')}`;
+  const fixture = (index, playing, ping, maxPlayers = 7) => ({ id: id(index), playing, maxPlayers, ping, playerTokens: ['omit'] });
+  let calls = 0;
+  const handle = createRadar(async (input, options) => {
+    const url = new URL(input);
+    assert.equal(url.host, 'games.roblox.com');
+    assert.equal(url.pathname, '/v1/games/107778070777162/servers/Public');
+    assert.equal(options.headers.Authorization, undefined);
+    calls++;
+    return Response.json({ data: [
+      fixture(1, 1, 100), fixture(2, 1, 38), fixture(2, 1, 42), fixture(3, 1, 101),
+      fixture(4, 2, 20), fixture(5, 0, 20), fixture(6, 1, 0), fixture(7, 1, 20, 1), { ...fixture(8, 1, 20), id: 'invalid' },
+    ] });
+  }, () => now * 1000);
+  const request = new Request('http://localhost/api/random-servers');
+  const response = await handle(request, {});
+  assert.equal(response.status, 200);
+  assert.deepEqual((await response.json()).servers, [{ id: id(2), ping: 38 }, { id: id(1), ping: 100 }]);
+  await handle(request, {});
+  assert.equal(calls, 1);
+});
+
 test('matches the desktop Divino and rainbow thresholds, including exact boundaries', () => {
   assert.deepEqual(effectsFor({ rarity: 'Divino', income: 50e9 }), { crowned: false, luminous: false });
   assert.deepEqual(effectsFor({ rarity: 'Divine', income: 55e9 }), { crowned: true, luminous: false });

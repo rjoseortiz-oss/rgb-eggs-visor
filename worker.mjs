@@ -3,6 +3,8 @@ const directoryAPI = 'https://api.github.com/repos/rjoseortiz-oss/rgb-eggs-visor
 const emitterID = /^[a-f0-9]{32}$/;
 const invitationPattern = /^https:\/\/[a-z0-9-]+\.trycloudflare\.com\/#([A-Za-z0-9_-]{43})$/;
 const joinPattern = /^roblox:\/\/experiences\/start\?placeId=[0-9]{1,20}&gameInstanceId=[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+const randomJoinPlace = '107778070777162';
+const publicServersURL = `https://games.roblox.com/v1/games/${randomJoinPlace}/servers/Public?sortOrder=Asc&excludeFullGames=true&limit=100`;
 const period = 300;
 const maxRows = 350;
 
@@ -140,6 +142,31 @@ function demo(now) {
 
 export function createRadar(fetcher = (url, options) => globalThis.fetch(url, options), clock = () => Date.now()) {
   const cache = new Map();
+  let publicServers;
+
+  async function loadPublicServers(now) {
+    if (publicServers && now < publicServers.expires) return publicServers;
+    let value;
+    let status = 200;
+    try {
+      const upstream = await readJSON(fetcher, publicServersURL, 300_000);
+      if (!Array.isArray(upstream?.data)) throw new Error('Invalid server listing');
+      const servers = new Map();
+      for (const row of upstream.data) {
+        const id = typeof row?.id === 'string' ? row.id.toLowerCase() : '';
+        if (row?.playing !== 1 || !Number.isInteger(row.maxPlayers) || row.maxPlayers < 2 ||
+            !Number.isInteger(row.ping) || row.ping < 1 || row.ping > 100 ||
+            !joinPattern.test(`roblox://experiences/start?placeId=${randomJoinPlace}&gameInstanceId=${id}`)) continue;
+        if (!servers.has(id) || row.ping < servers.get(id).ping) servers.set(id, { id, ping: row.ping });
+      }
+      value = { servers: [...servers.values()].sort((a, b) => a.ping - b.ping), generatedAt: now };
+    } catch {
+      value = { error: 'La lista de servidores de Roblox no está disponible' };
+      status = 503;
+    }
+    publicServers = { value, status, expires: now + 12 };
+    return publicServers;
+  }
 
   async function load(allowed, now, previous) {
     let feeds = previous?.directory;
@@ -164,11 +191,15 @@ export function createRadar(fetcher = (url, options) => globalThis.fetch(url, op
 
   return async (request, env) => {
     const { pathname, searchParams } = new URL(request.url);
-    if (pathname !== '/api/radar') {
+    if (pathname !== '/api/radar' && pathname !== '/api/random-servers') {
       return pathname.startsWith('/api/') || !env.ASSETS ? json({ error: 'Página no disponible' }, 404) : env.ASSETS.fetch(request);
     }
     if (request.method !== 'GET') return json({ error: 'Método no disponible' }, 405);
     const now = Math.floor(clock() / 1000);
+    if (pathname === '/api/random-servers') {
+      const { value, status } = await loadPublicServers(now);
+      return json(value, status);
+    }
     if (searchParams.get('demo') === '1') return json(demo(now));
     const allowed = [...new Set((env.EMITTER_IDS ?? '').split(',').map(s => s.trim()).filter(id => emitterID.test(id)))].sort().slice(0, 8);
     if (!allowed.length) return json({ error: 'Este visor todavía no tiene un emisor configurado' }, 503);
