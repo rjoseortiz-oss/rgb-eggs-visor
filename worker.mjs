@@ -138,7 +138,7 @@ function demo(now) {
   };
 }
 
-export function createRadar(fetcher = fetch, clock = () => Date.now()) {
+export function createRadar(fetcher = (url, options) => globalThis.fetch(url, options), clock = () => Date.now()) {
   const cache = new Map();
 
   async function load(allowed, now, previous) {

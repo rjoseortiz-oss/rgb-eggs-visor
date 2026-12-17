@@ -57,6 +57,22 @@ test('the demo does not connect to any upstream or create live JOIN buttons', as
   assert.ok(body.rows.every(result => result.join === null));
 });
 
+test('the production fetch adapter supplies the Worker global as the receiver', async t => {
+  const fetchMock = t.mock.method(globalThis, 'fetch', async function (request) {
+    assert.equal(this, globalThis);
+    const url = new URL(request);
+    if (url.hostname === 'api.github.com') return new Response(null, { status: 403 });
+    if (url.hostname === 'raw.githubusercontent.com') return Response.json({ channels: {
+      [ACTIVE_ID]: { updated: now, channel: `https://own.trycloudflare.com/#${activeToken}` },
+    } });
+    return Response.json(feed([row]));
+  });
+  const handle = createRadar(undefined, () => now * 1000);
+  const response = await handle(new Request('http://localhost/api/radar'), { EMITTER_IDS: ACTIVE_ID });
+  assert.equal(response.status, 200);
+  assert.equal(fetchMock.mock.callCount(), 4);
+});
+
 test('matches the desktop Divino and rainbow thresholds, including exact boundaries', () => {
   assert.deepEqual(effectsFor({ rarity: 'Divino', income: 50e9 }), { crowned: false, luminous: false });
   assert.deepEqual(effectsFor({ rarity: 'Divine', income: 55e9 }), { crowned: true, luminous: false });
