@@ -14,14 +14,19 @@ function json(value, status = 200) {
 }
 
 async function readJSON(fetcher, url, limit, headers = {}) {
-  const response = await fetcher(url, {
-    redirect: 'error',
-    headers: { Accept: 'application/json', 'Cache-Control': 'no-cache', ...headers },
-    signal: AbortSignal.timeout(7000),
-  });
-  if (!response.ok || Number(response.headers.get('Content-Length')) > limit || !response.body) {
-    throw new Error('Respuesta remota no disponible');
+  let response;
+  try {
+    response = await fetcher(url, {
+      redirect: 'error',
+      headers: { Accept: 'application/json', 'Cache-Control': 'no-cache', ...headers },
+      signal: AbortSignal.timeout(7000),
+    });
+  } catch (error) {
+    throw new Error(error?.name === 'TimeoutError' ? 'timeout' : 'transport');
   }
+  if (!response.ok) throw new Error(`http-${response.status}`);
+  if (Number(response.headers.get('Content-Length')) > limit) throw new Error('body-limit');
+  if (!response.body) throw new Error('no-body');
   const reader = response.body.getReader();
   const decoder = new TextDecoder('utf-8', { fatal: true });
   let total = 0;
@@ -31,7 +36,7 @@ async function readJSON(fetcher, url, limit, headers = {}) {
       const { value, done } = await reader.read();
       if (done) break;
       total += value.byteLength;
-      if (total > limit) throw new Error('Respuesta remota demasiado grande');
+      if (total > limit) throw new Error('body-limit');
       text += decoder.decode(value, { stream: true });
     }
     return JSON.parse(text + decoder.decode());
@@ -67,13 +72,18 @@ async function discover(fetcher, allowed, now) {
   }));
   const newest = new Map();
   const available = parsed.filter(result => result.status === 'fulfilled');
-  if (!available.length) throw new Error('No se pudo abrir el canal del radar');
+  if (!available.length) throw new Error(`directory:${parsed.map(x => upstreamCode(x.reason)).join(',')}`);
   for (const { value } of available) {
     for (const [id, entry] of value) {
       if (!newest.has(id) || newest.get(id).updated < entry.updated) newest.set(id, entry);
     }
   }
   return newest;
+}
+
+function upstreamCode(error) {
+  const code = error?.message;
+  return /^(?:timeout|transport|http-\d{3}|body-limit|no-body)$/.test(code) ? code : 'invalid-response';
 }
 
 async function readEmitter(fetcher, invitation) {
@@ -147,7 +157,7 @@ export function createRadar(fetcher = fetch, clock = () => Date.now()) {
     const merged = mergeFeeds(settled.filter(x => x.status === 'fulfilled').map(x => x.value), now);
     if (!merged.responding) {
       previous.discoveredAt = Math.min(previous.discoveredAt, now - 25);
-      throw new Error('El emisor no respondió por Internet');
+      throw new Error(`emitter:${settled.map(x => upstreamCode(x.reason)).join(',')}`);
     }
     return { ...merged, expected: feeds.size, generatedAt: now, mode: 'live' };
   }
@@ -165,15 +175,18 @@ export function createRadar(fetcher = fetch, clock = () => Date.now()) {
     const key = allowed.join(',');
     if (!cache.has(key)) cache.set(key, { discoveredAt: 0, expires: 0 });
     const entry = cache.get(key);
-    if (!entry.pending && (!entry.value || now >= entry.expires)) {
-      entry.pending = load(allowed, now, entry).then(value => {
-        entry.value = value;
-        entry.expires = now + 5;
-        return value;
-      }).finally(() => { entry.pending = null; });
+    if (entry.value && now < entry.expires) return json(entry.value);
+    try {
+      // Share completed data only. Workers cannot share pending network I/O between requests.
+      const value = await load(allowed, now, entry);
+      entry.value = value;
+      entry.expires = now + 5;
+      return json(value);
+    } catch (error) {
+      if (error.message.startsWith('No hay un emisor')) return json({ error: error.message }, 503);
+      const detail = /^(?:directory|emitter):[a-z0-9,-]+$/.test(error.message) ? error.message : 'unavailable';
+      return json({ error: 'Sin conexión con el radar', detail }, 503);
     }
-    try { return json(await (entry.pending ?? entry.value)); }
-    catch (error) { return json({ error: error.message.startsWith('No hay un emisor') ? error.message : 'Sin conexión con el radar' }, 503); }
   };
 }
 
