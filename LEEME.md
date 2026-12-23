@@ -2,7 +2,7 @@
 
 Visor de iPhone con reloj del siguiente ciclo, contador de nidos, orden Mayor ×, Reciente, Raro y Genera, tarjetas de animales y JOIN manual. Se actualiza cada ocho segundos con la app abierta. La demostración es independiente y sus tarjetas no abren partidas. El nombre en la pantalla de inicio es **RGB Eggs** y el icono es el huevo con radar RGB que proporcionó el propietario.
 
-La tarjeta usa los colores del visor verde de escritorio y distingue Silver, Gold y Rainbow. Un Divino de más de $50B/s muestra el sello dorado. El encabezado «Mejor resultado» muestra halo y borde arcoíris animado, zoom del animal y JOIN dorado si supera $60B/s, sea cual sea su mutación. Respeta el ajuste de movimiento reducido del iPhone. En la demostración hay ejemplos a ambos lados de los umbrales, incluido un resultado de $60B/s exactos.
+La tarjeta usa los colores del visor verde de escritorio y distingue Silver, Gold y Rainbow. Un Divino de más de $50B/s muestra el sello dorado. Todas las tarjetas con un hallazgo superior a $60B/s muestran un borde animado de colores y zoom del animal. El botón JOIN se vuelve dorado al abrir la tarjeta. Cada fila que supera el límite lleva una línea de color bajo el importe. Respeta el ajuste de movimiento reducido del iPhone. En la demostración hay ejemplos a ambos lados de los umbrales, incluido un resultado de $60B/s exactos.
 
 ## Probar en Windows
 

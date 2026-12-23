@@ -92,11 +92,14 @@ h1 span { color: var(--lime); }
 .hero-rainbow::before, .hero-rainbow::after { content: ''; position: absolute; pointer-events: none; inset: -2px; z-index: -1; padding: 2px; border-radius: inherit; background: conic-gradient(from -60deg,#5dffd3,#79aaff,#ce6dff,#ff6787,#ffcd64,#c6ff76,#5dffd3); -webkit-mask: linear-gradient(white 0 0) content-box, linear-gradient(white 0 0); -webkit-mask-composite: xor; mask: linear-gradient(white 0 0) content-box, linear-gradient(white 0 0); mask-composite: exclude; animation: shifting-rim 4s linear infinite; }
 .hero-rainbow::before { inset: -4px; opacity: .7; padding: 5px; filter: blur(5px); animation-name: shifting-halo; }
 .hero-rainbow .animal-art img { animation: animal-breathe 3.2s ease-in-out infinite; }
+.card.hero-rainbow { position: relative; isolation: isolate; }
+.high-income .income { position: relative; }
+.high-income .income::after { content: ''; position: absolute; inset: auto 0 -2px; height: 2px; border-radius: 2px; background: linear-gradient(90deg,#5dffd3,#79aaff,#ce6dff,#ff6787,#ffcd64,#c6ff76); animation: shifting-rim 4s linear infinite; }
 @keyframes shifting-rim { to { filter: hue-rotate(360deg); } }
 @keyframes shifting-halo { from { filter: blur(5px) hue-rotate(0); } to { filter: blur(5px) hue-rotate(360deg); } }
 @keyframes animal-breathe { 50% { transform: scale(1.05); } }
 @keyframes seal-pulse { 50% { box-shadow: 0 0 12px #ebbc5a80; } }
-@media (prefers-reduced-motion: reduce) { .hero-rainbow::before, .hero-rainbow::after, .hero-rainbow .animal-art img, .divine-seal { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .hero-rainbow::before, .hero-rainbow::after, .hero-rainbow .animal-art img, .high-income .income::after, .divine-seal { animation: none; } }
 .empty { text-align: center; padding: 28px 18px; border: 1px solid #324e3b; border-radius: 17px; background: radial-gradient(ellipse at 50% 0, #203a2b 0, transparent 80%), #101e16; }
 .empty img { display: block; border-radius: 16px; opacity: .9; margin: 0 auto 10px; }
 .empty h2 { margin: 0; font-size: 1.05rem; }

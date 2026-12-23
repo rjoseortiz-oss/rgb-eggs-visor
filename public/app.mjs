@@ -85,7 +85,7 @@ function joinButton(row, enabled, gold = false) {
 }
 
 function sighting(row, enabled) {
-  const line = node('div', 'sighting');
+  const line = node('div', effectsFor(row).luminous ? 'sighting high-income' : 'sighting');
   const info = node('div');
   const numbers = node('div', 'numbers');
   numbers.append(node('span', 'scale', `×${decimal.format(row.scale)}`), node('span', 'income', money(row.income)));
@@ -127,10 +127,10 @@ function cardTitle(row, crowned, large) {
   return title;
 }
 
-function hero(row, enabled) {
-  const { crowned, luminous } = effectsFor(row);
+function hero(row, enabled, lead, luminous) {
+  const { crowned } = effectsFor(row);
   const element = node('section', luminous ? 'hero hero-rainbow' : 'hero');
-  element.append(node('p', 'hero-label', '✧  MEJOR RESULTADO'));
+  if (lead) element.append(node('p', 'hero-label', '✧  MEJOR RESULTADO'));
   const header = node('div', 'card-header');
   header.append(animalArt(row, true), cardTitle(row, crowned, true));
   const stats = node('div', 'hero-stats');
@@ -146,12 +146,13 @@ function hero(row, enabled) {
 function card(key, rows, enabled, lead) {
   const best = rows[0];
   const { crowned } = effectsFor(best);
+  const luminous = rows.some(row => effectsFor(row).luminous);
   const theme = animalTheme(best.animal);
   const article = node('article', 'card');
   article.style.setProperty('--animal', theme.color);
   article.style.setProperty('--animal-rgb', theme.rgb);
   if (lead) {
-    article.append(hero(best, enabled));
+    article.append(hero(best, enabled, lead, luminous));
     if (rows.length > 1) {
       const details = node('details', 'more');
       details.open = openGroups.has(key);
@@ -175,6 +176,7 @@ function card(key, rows, enabled, lead) {
   const detailPanel = node('div', 'expanded-card');
   let populated = false;
   function toggle(expanded) {
+    article.classList.toggle('hero-rainbow', luminous && !expanded);
     summary.hidden = expanded;
     detailPanel.hidden = !expanded;
     control.setAttribute('aria-expanded', String(expanded));
@@ -183,7 +185,7 @@ function card(key, rows, enabled, lead) {
       openGroups.add(key);
       if (!populated) {
         populated = true;
-        detailPanel.append(hero(best, enabled));
+        detailPanel.append(hero(best, enabled, lead, luminous));
         for (const row of rows.slice(1)) detailPanel.append(sighting(row, enabled));
       }
     } else { openGroups.delete(key); }
